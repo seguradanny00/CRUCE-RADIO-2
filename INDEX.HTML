@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cruce Radio</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000;
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Arial', sans-serif;
+        }
+
+        /* Contenedor de videos */
+        .video-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+        }
+
+        /* Videos de fondo */
+        .video-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: brightness(0.6);
+            opacity: 1;
+        }
+
+        /* Logo - AGRANDADO */
+        .logo {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            width: 130px;
+            height: auto;
+            z-index: 10;
+            filter: 
+                drop-shadow(0 0 10px rgba(0, 243, 255, 0.7))
+                brightness(1.1);
+            transition: transform 0.3s;
+        }
+
+        .logo:hover {
+            transform: scale(1.05);
+        }
+
+        /* Controles */
+        .player-controls {
+            position: fixed;
+            bottom: 15px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            align-items: center;
+            background: rgba(20, 20, 40, 0.4);
+            backdrop-filter: blur(15px);
+            border-radius: 30px;
+            padding: 10px 20px;
+            border: 1px solid rgba(0, 243, 255, 0.4);
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.3);
+            height: 55px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .control-btn {
+            background: none;
+            border: none;
+            color: #00f3ff;
+            font-size: 1.6rem;
+            margin: 0 12px;
+            cursor: pointer;
+            text-shadow: 0 0 15px #00f3ff;
+            transition: all 0.3s;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+
+        .control-btn:hover {
+            transform: scale(1.15);
+            background: rgba(0, 243, 255, 0.2);
+        }
+
+        .volume-container {
+            display: flex;
+            align-items: center;
+            flex-grow: 1;
+            margin: 0 15px;
+        }
+
+        .volume-slider {
+            width: 100%;
+            height: 5px;
+            background: rgba(0, 243, 255, 0.3);
+            border-radius: 3px;
+            -webkit-appearance: none;
+        }
+
+        .volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: #00f3ff;
+            border-radius: 50%;
+            box-shadow: 0 0 12px #00f3ff;
+            cursor: pointer;
+        }
+
+        /* Equalizador mejorado */
+        .sound-waves {
+            position: fixed;
+            bottom: 85px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            height: 90px;
+            align-items: flex-end;
+            padding: 0 25px;
+        }
+
+        .wave {
+            width: 14px;
+            background: linear-gradient(to top, #00f3ff, #ff00ff);
+            border-radius: 7px;
+            animation: wave 1.3s infinite ease-in-out;
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.7);
+            opacity: 0.8;
+        }
+
+        @keyframes wave {
+            0%, 100% { transform: scaleY(1); }
+            50% { transform: scaleY(0.3); opacity: 1; }
+        }
+
+        /* Clock display - TAMAÑO REDUCIDO */
+        .clock {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(20, 20, 40, 0.4);
+            backdrop-filter: blur(15px);
+            padding: 12px 20px;
+            border-radius: 20px;
+            color: white;
+            font-size: 14px;
+            max-width: 300px;
+            text-align: right;
+            border: 1px solid rgba(0, 243, 255, 0.4);
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.2);
+        }
+
+        .time {
+            font-weight: bold;
+            color: #00f3ff;
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+        }
+
+        .date {
+            font-size: 13px;
+        }
+
+        audio {
+            display: none;
+        }
+
+        /* Loading spinner */
+        .spinner {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(0, 243, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #00f3ff;
+            animation: spin 1s ease-in-out infinite;
+            z-index: 100;
+            display: none;
+        }
+
+        @keyframes spin {
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        /* Ventana de VDO.Ninja - SOLO SE MODIFICÓ ESTA PARTE */
+        .vdo-ninja-container {
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            width: 300px;
+            height: 200px;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 10px;
+            overflow: hidden;
+            border: 2px solid rgba(0, 243, 255, 0.5);
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.4);
+            z-index: 50;
+        }
+
+        .vdo-ninja-iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .logo {
+                width: 110px;
+                top: 15px;
+                left: 15px;
+            }
+            
+            .player-controls {
+                padding: 8px 15px;
+                height: 50px;
+            }
+            
+            .control-btn {
+                font-size: 1.4rem;
+                margin: 0 8px;
+            }
+            
+            .clock {
+                font-size: 12px;
+                max-width: 200px;
+                padding: 10px 15px;
+            }
+            
+            .time {
+                font-size: 1.3rem;
+            }
+
+            .vdo-ninja-container {
+                width: 200px;
+                height: 150px;
+                bottom: 70px;
+                right: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading spinner -->
+    <div class="spinner" id="loading-spinner"></div>
+
+    <!-- Video de fondo único -->
+    <div class="video-container">
+        <video class="video-bg" autoplay muted loop playsinline>
+            <source src="https://cdn.pixabay.com/video/2017/12/15/13400-247706206_large.mp4" type="video/mp4">
+        </video>
+    </div>
+
+    <!-- Logo - ahora más grande -->
+    <img src="https://i.postimg.cc/G9bD5889/logo-cruce-radio.png" class="logo" alt="Cruce Radio">
+
+    <!-- Clock - ahora más compacto -->
+    <div class="clock">
+        <div class="time" id="current-time"></div>
+        <div class="date" id="current-date"></div>
+    </div>
+
+    <!-- Ventana de VDO.Ninja (ahora fija sin botón de ocultar) -->
+    <div class="vdo-ninja-container">
+        <iframe class="vdo-ninja-iframe" 
+                src="https://vdo.ninja/?view=dX8g4Xb&autoplay=1&cleanoutput=1&noheader=1" 
+                allow="autoplay; camera; microphone" 
+                allowfullscreen></iframe>
+    </div>
+
+    <!-- Equalizador -->
+    <div class="sound-waves">
+        <div class="wave" style="height:35px;animation-delay:0.1s"></div>
+        <div class="wave" style="height:55px;animation-delay:0.2s"></div>
+        <div class="wave" style="height:75px;animation-delay:0.3s"></div>
+        <div class="wave" style="height:90px;animation-delay:0.4s"></div>
+        <div class="wave" style="height:75px;animation-delay:0.5s"></div>
+        <div class="wave" style="height:55px;animation-delay:0.6s"></div>
+        <div class="wave" style="height:35px;animation-delay:0.7s"></div>
+    </div>
+
+    <!-- Controles -->
+    <div class="player-controls">
+        <button class="control-btn" id="play-btn">▶</button>
+        <div class="volume-container">
+            <input type="range" class="volume-slider" id="volume-slider" min="0" max="1" step="0.05" value="0.7">
+        </div>
+    </div>
+
+    <!-- Audio -->
+    <audio id="radio-stream">
+        <source src="https://stream.zeno.fm/zghyf6hwp68uv" type="audio/mpeg">
+    </audio>
+
+    <script>
+        // Elements
+        const audio = document.getElementById('radio-stream');
+        const playBtn = document.getElementById('play-btn');
+        const volumeSlider = document.getElementById('volume-slider');
+        const spinner = document.getElementById('loading-spinner');
+        const currentTime = document.getElementById('current-time');
+        const currentDate = document.getElementById('current-date');
+        
+        // Configuración inicial
+        audio.volume = volumeSlider.value;
+        let isPlaying = false;
+
+        // Actualizar reloj
+        function updateClock() {
+            const now = new Date();
+            
+            // Formatear hora
+            const hours = now.getHours().toString().padStart(2, '0');
+            const minutes = now.getMinutes().toString().padStart(2, '0');
+            const seconds = now.getSeconds().toString().padStart(2, '0');
+            currentTime.textContent = `${hours}:${minutes}:${seconds}`;
+            
+            // Formatear fecha
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            currentDate.textContent = now.toLocaleDateString('es-ES', options);
+        }
+
+        // Actualizar reloj cada segundo
+        setInterval(updateClock, 1000);
+        updateClock(); // Llamada inicial
+
+        // Show loading spinner when buffering
+        audio.addEventListener('waiting', () => {
+            spinner.style.display = 'block';
+        });
+        
+        audio.addEventListener('playing', () => {
+            spinner.style.display = 'none';
+        });
+
+        // Auto-play con manejo de errores
+        function startPlayback() {
+            const playPromise = audio.play();
+            
+            if (playPromise !== undefined) {
+                playPromise.then(_ => {
+                    playBtn.textContent = '❚❚';
+                    isPlaying = true;
+                })
+                .catch(error => {
+                    playBtn.textContent = '▶';
+                    isPlaying = false;
+                    console.log("Auto-play bloqueado: ", error);
+                });
+            }
+        }
+
+        // Try to start playback when page loads
+        startPlayback();
+
+        // Botón Play/Pause
+        playBtn.addEventListener('click', () => {
+            if(audio.paused) {
+                startPlayback();
+            } else {
+                audio.pause();
+                playBtn.textContent = '▶';
+                isPlaying = false;
+            }
+        });
+
+        // Control de volumen
+        volumeSlider.addEventListener('input', (e) => {
+            audio.volume = e.target.value;
+        });
+
+        // Animación del equalizador
+        function animateEqualizer() {
+            if(isPlaying) {
+                document.querySelectorAll('.wave').forEach(wave => {
+                    wave.style.height = `${Math.random() * 60 + 30}px`;
+                });
+            }
+            requestAnimationFrame(animateEqualizer);
+        }
+        animateEqualizer();
+    </script>
+</body>
+</html>
